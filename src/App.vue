@@ -17,6 +17,7 @@ import AesTools from './components/AesTools.vue'
 import CrcTools from './components/CrcTools.vue'
 import ScreenRecordTools from './components/ScreenRecordTools.vue'
 import OpenAiProbeTools from './components/OpenAiProbeTools.vue'
+import IpLookupTools from './components/IpLookupTools.vue'
 import PasswordTools from './components/PasswordTools.vue'
 import { filterTools, findTool, toolCount, toolGroups } from './tool-catalog.mjs'
 
@@ -31,6 +32,7 @@ const views = {
   '/totp': TotpTools,
   '/radix': RadixTools,
   '/ua': UaTools,
+  '/ip': IpLookupTools,
   '/md5': Md5Tools,
   '/image-base64': ImageBase64Tools,
   '/aes': AesTools,
@@ -48,6 +50,11 @@ const current = computed(() => findTool(path.value))
 const home = computed(() => path.value === '/')
 const groups = computed(() => filterTools(query.value, groupId.value))
 const visibleCount = computed(() => groups.value.reduce((sum, group) => sum + group.tools.length, 0))
+const privacyNote = computed(() => {
+  if (path.value === '/openai-api') return '仅在发送时直连接口'
+  if (path.value === '/ip') return '仅在查询时连接 IP 服务'
+  return '浏览器内处理，不上传'
+})
 
 function resetSearch(resetGroup = false) {
   query.value = ''
@@ -88,7 +95,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
         </svg>
         <span>浏览器小工具</span>
       </a>
-      <span class="local"><span aria-hidden="true"></span> {{ path === '/openai-api' ? '仅在发送时直连接口' : '浏览器内处理，不上传' }}</span>
+      <span class="local"><span aria-hidden="true"></span> {{ privacyNote }}</span>
     </header>
 
     <main v-if="home" class="directory">
