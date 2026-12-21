@@ -47,6 +47,7 @@ pnpm dev
 - `package.json`：依赖和开发、测试、构建命令。
 - `vite.config.js`：Vue 插件及相对资源路径。
 - `wrangler.jsonc`：Cloudflare Workers 静态资源配置。
+- `.github/workflows/deploy.yml`：GitHub Actions 自动部署工作流。
 - `dist/`：生产构建输出，不是源码。
 
 ## 静态部署
@@ -71,6 +72,17 @@ pnpm run deploy:workers
 ```
 
 该命令会重新构建并上传。同一账户中的同名 Worker 会被更新。Workers 版构建使用根路径资源地址，因此浏览器访问回退路径时也能加载 JS 和 CSS。
+
+### GitHub Actions 自动部署
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) 在 `main` 分支的 `src/**` 有改动时自动运行：安装依赖、构建 Workers 版 `dist/`，再通过 `wrangler deploy` 使用 Cloudflare API 上传到 `wrangler.jsonc` 指定的 Worker 与路由。也可以在 GitHub 的 Actions 页面手动触发（`workflow_dispatch`）。
+
+先在仓库的 **Settings → Secrets and variables → Actions** 中添加两个 repository secrets：
+
+- `CLOUDFLARE_API_TOKEN`：Cloudflare API Token。需要目标账户的 Workers 部署权限（Workers Scripts 编辑 / Developer Platform Editor）；因为 `wrangler.jsonc` 配置了 `tool.zmal.top` 的自定义路由，还需要对应 zone 的 Workers Routes 编辑权限。
+- `CLOUDFLARE_ACCOUNT_ID`：该 Worker 所在 Cloudflare 账户的 ID。
+
+未配置这两个 secret 时，工作流会提前报错退出，不会请求 Cloudflare。自动触发只会在 `main` 分支的 `src/**` 变更时发生，不会在 pull request 或其他分支上自动运行。
 
 ### 其他静态 HTTP(S) 主机
 
