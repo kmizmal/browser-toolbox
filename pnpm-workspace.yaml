@@ -1,0 +1,4 @@
+# The registry packages ship the platform binaries for Vite and Wrangler.
+allowBuilds:
+  esbuild: false
+  workerd: false

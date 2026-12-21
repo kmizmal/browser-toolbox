@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { filterTools, findTool, toolCount, toolGroups } from '../src/tool-catalog.mjs'
+
+const paths = (groups) => groups.flatMap(({ tools }) => tools.map(({ path }) => path))
+
+test('the directory keeps all 20 hash entrances, each in one category', () => {
+  const expected = [
+    '/json', '/encoding', '/timestamp', '/text', '/image', '/image-crop', '/cron', '/regex', '/keyboard', '/mouse',
+    '/uuid', '/totp', '/radix', '/ua', '/md5', '/image-base64', '/aes', '/crc', '/screen-record', '/openai-api', '/password',
+  ]
+  assert.equal(toolCount, expected.length)
+  assert.deepEqual(paths(toolGroups).sort(), expected.sort())
+  assert.equal(findTool('/screen-record').group.id, 'media')
+  assert.equal(findTool('/openai-api').group.id, 'development')
+  assert.equal(findTool('/unknown'), undefined)
+})
+
+test('directory search combines localized names, aliases and type labels', () => {
+  assert.deepEqual(paths(filterTools('  ｊｓｏｎ  ')), ['/json'])
+  assert.deepEqual(paths(filterTools('图片 base64')), ['/image-base64'])
+  assert.deepEqual(paths(filterTools('手机号 邮箱')), ['/regex'])
+  assert.deepEqual(paths(filterTools('毫秒')), ['/timestamp'])
+})
+
+test('category and search combine without empty groups; reset returns every tool', () => {
+  assert.deepEqual(paths(filterTools('  ', 'media')), ['/image', '/image-crop', '/image-base64', '/screen-record'])
+  assert.deepEqual(paths(filterTools('base64', 'media')), ['/image-base64'])
+  assert.deepEqual(filterTools('json', 'media'), [])
+  assert.deepEqual(filterTools('no matches'), [])
+  assert.equal(paths(filterTools('')).length, toolCount)
+})
