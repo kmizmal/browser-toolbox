@@ -46,7 +46,7 @@ export const toolGroups = [
     label: '浏览器与输入',
     tools: [
       { path: '/ua', name: '浏览器 UA 检测', badge: 'UA', description: '解析 User-Agent，查看浏览器、系统与设备类型。' },
-      { path: '/ip', name: '公网 IP 查询', badge: 'IP', description: '查询当前网络的公网出口 IP，仅在点击时连接外部服务。', keywords: '客户端 IP 地址 出口 IP ipify ip.sb' },
+      { path: '/ip', name: '公网 IP 查询', badge: 'IP', description: '同时向四个 IP 查询服务查询公网出口 IP，并对照地址与附加信息。', keywords: '客户端 IP 地址 出口 IP ipify ip.sb ipwho.is api.ipapi.is' },
       { path: '/keyboard', name: '键盘检测与键码查询', badge: 'KEY', description: '测试多键输入，查看键值、物理键位与键码。', keywords: 'keyboard keycode' },
       { path: '/mouse', name: '鼠标回报率检测', badge: 'HZ', description: '估算浏览器收到的鼠标移动事件频率。', keywords: 'mouse polling rate' },
     ],

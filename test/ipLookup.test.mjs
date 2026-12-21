@@ -2,15 +2,61 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   IP_LOOKUP_FAILED_MESSAGE, IP_LOOKUP_TIMEOUT_MS, IP_SERVICES,
-  isIpAddress, lookupPublicIp, readIpResponse,
+  isIpAddress, lookupPublicIps, readIpResponse,
 } from '../src/core/ipLookup.mjs'
 
-test('queries ipify first and ip.sb as backup with an 8 second timeout', () => {
+const urls = IP_SERVICES.map((service) => service.url)
+const jsonResponse = (body) => new Response(JSON.stringify(body), { status: 200 })
+const detailMap = (details) => Object.fromEntries(details.map(({ label, value }) => [label, value]))
+
+const IPWHO_PAYLOAD = {
+  ip: '198.51.100.7',
+  success: true,
+  type: 'IPv4',
+  continent: 'Europe',
+  continent_code: 'EU',
+  country: 'Germany',
+  country_code: 'DE',
+  region: 'Bavaria',
+  region_code: 'BY',
+  city: 'Nuremberg',
+  latitude: 49.4542065,
+  longitude: 11.0775162,
+  is_eu: true,
+  postal: '90331',
+  calling_code: '49',
+  capital: 'Berlin',
+  borders: 'AT,BE,CH,CZ,DK,FR,LU,NL,PL',
+  flag: { img: 'https://cdn.ipwhois.io/flags/de.svg', emoji: '🇩🇪', emoji_unicode: 'U+1F1E9 U+1F1EA' },
+  connection: { asn: 197540, org: 'netcup GmbH', isp: 'netcup GmbH', domain: 'netcup.de' },
+  timezone: { id: 'Europe/Berlin', abbr: 'CET', is_dst: false, offset: 3600, utc: '+01:00' },
+  readme: 'https://ipwhois.io/docs',
+}
+
+const IPAPI_PAYLOAD = {
+  ip: '198.51.100.7',
+  hostname: 'host.example',
+  is_bogon: false,
+  company: 'Example Networks',
+  asn: 'AS64500 Example Networks',
+  city: 'Nuremberg',
+  region: 'Bavaria',
+  country: 'Germany',
+  lat: 49.4527,
+  lon: 11.0783,
+  timezone: 'Europe/Berlin',
+  docs: 'https://ipapi.is/free-tier.html?ref=api',
+}
+
+test('defines four IP services and an 8 second timeout', () => {
   assert.deepEqual(IP_SERVICES.map(({ id, name, url }) => ({ id, name, url })), [
     { id: 'ipify', name: 'ipify', url: 'https://api64.ipify.org?format=json' },
     { id: 'ip-sb', name: 'ip.sb', url: 'https://api.ip.sb/jsonip' },
+    { id: 'ipwho-is', name: 'ipwho.is', url: 'https://ipwho.is/' },
+    { id: 'ipapi-is', name: 'api.ipapi.is', url: 'https://api.ipapi.is/' },
   ])
   assert.equal(IP_LOOKUP_TIMEOUT_MS, 8000)
+  assert.match(IP_LOOKUP_FAILED_MESSAGE, /四个 IP 查询服务/)
 })
 
 test('accepts IPv4 and IPv6 literals only', () => {
@@ -24,79 +70,148 @@ test('accepts IPv4 and IPv6 literals only', () => {
   assert.equal(isIpAddress(''), false)
 })
 
-test('reads the ip field from a JSON response', () => {
-  assert.equal(readIpResponse('{"ip":"198.51.100.7"}'), '198.51.100.7')
-  assert.throws(() => readIpResponse('not json'), /不是有效 JSON/)
-  assert.throws(() => readIpResponse('{"ip":"localhost"}'), /地址无效/)
+test('reads an IP and keeps the raw response', () => {
+  const parsed = readIpResponse('{"ip":"198.51.100.7"}', 'ipify')
+  assert.equal(parsed.ip, '198.51.100.7')
+  assert.deepEqual(parsed.details, [])
+  assert.deepEqual(parsed.raw, { ip: '198.51.100.7' })
 })
 
-test('returns the IP and service from the primary without contacting the backup', async () => {
+test('rejects invalid JSON, invalid IP values and API-level failures', () => {
+  assert.throws(() => readIpResponse('not json', 'ipify'), /不是有效 JSON/)
+  assert.throws(() => readIpResponse('{"ip":"localhost"}', 'ipify'), /地址无效/)
+  assert.throws(
+    () => readIpResponse('{"success":false,"message":"Rate limit exceeded"}', 'ipwho-is'),
+    /Rate limit exceeded/,
+  )
+})
+
+test('turns ipwho.is fields into readable details', () => {
+  const parsed = readIpResponse(JSON.stringify(IPWHO_PAYLOAD), 'ipwho-is')
+  assert.equal(parsed.ip, '198.51.100.7')
+  assert.deepEqual(detailMap(parsed.details), {
+    'IP 类型': 'IPv4',
+    '国家/地区': '🇩🇪 Germany',
+    '州/省': 'Bavaria',
+    '城市': 'Nuremberg',
+    '大陆': 'Europe',
+    'ASN': 'AS197540',
+    '组织': 'netcup GmbH',
+    'ISP': 'netcup GmbH',
+    '域名': 'netcup.de',
+    '时区': 'Europe/Berlin',
+    'UTC 偏移': 'UTC+01:00',
+    '坐标': '49.4542065, 11.0775162',
+    '邮编': '90331',
+    '区号': '+49',
+    '首都': 'Berlin',
+    '欧盟': '是',
+    '接壤国家': 'AT,BE,CH,CZ,DK,FR,LU,NL,PL',
+  })
+  assert.deepEqual(parsed.raw, IPWHO_PAYLOAD)
+})
+
+test('turns api.ipapi.is fields into readable details', () => {
+  const parsed = readIpResponse(JSON.stringify(IPAPI_PAYLOAD), 'ipapi-is')
+  assert.equal(parsed.ip, '198.51.100.7')
+  assert.deepEqual(detailMap(parsed.details), {
+    '主机名': 'host.example',
+    '公司': 'Example Networks',
+    'ASN': 'AS64500 Example Networks',
+    '国家': 'Germany',
+    '州/省': 'Bavaria',
+    '城市': 'Nuremberg',
+    '时区': 'Europe/Berlin',
+    '坐标': '49.4527, 11.0783',
+    '保留地址': '否',
+  })
+  assert.deepEqual(parsed.raw, IPAPI_PAYLOAD)
+})
+
+test('starts all four requests together with JSON-accepting no-store requests', async () => {
   const calls = []
+  let release
+  const gate = new Promise((resolve) => { release = resolve })
   const fetcher = async (url, options) => {
     calls.push({ url, options })
-    return new Response('{"ip":"198.51.100.7"}', { status: 200 })
+    await gate
+    return jsonResponse({ ip: '198.51.100.7' })
   }
-  const result = await lookupPublicIp({ fetcher })
-  assert.deepEqual(result, { ip: '198.51.100.7', service: IP_SERVICES[0] })
-  assert.equal(calls.length, 1)
-  assert.equal(calls[0].url, IP_SERVICES[0].url)
-  assert.equal(calls[0].options.headers.Accept, 'application/json')
-  assert.equal(calls[0].options.cache, 'no-store')
+  const pending = lookupPublicIps({ fetcher })
+  assert.deepEqual(calls.map(({ url }) => url), urls)
+  assert.equal(new Set(calls.map(({ options }) => options.signal)).size, 4)
+  assert.ok(calls.every(({ options }) => options.headers.Accept === 'application/json' && options.cache === 'no-store'))
+  release()
+  const results = await pending
+  assert.equal(results.length, 4)
+  assert.ok(results.every(({ status }) => status === 'success'))
 })
 
-test('falls back to ip.sb after an HTTP error from the primary', async () => {
-  const calls = []
+test('keeps each service result independent when some services fail', async () => {
   const fetcher = async (url) => {
-    calls.push(url)
-    return calls.length === 1
-      ? new Response('unavailable', { status: 503 })
-      : new Response('{"ip":"2001:db8::9"}', { status: 200 })
+    if (url === urls[1]) throw new TypeError('network down')
+    if (url === urls[2]) return jsonResponse(IPWHO_PAYLOAD)
+    if (url === urls[3]) return jsonResponse(IPAPI_PAYLOAD)
+    return jsonResponse({ ip: '198.51.100.7' })
   }
-  const result = await lookupPublicIp({ fetcher })
-  assert.deepEqual(calls, IP_SERVICES.map((service) => service.url))
-  assert.deepEqual(result, { ip: '2001:db8::9', service: IP_SERVICES[1] })
+  const results = await lookupPublicIps({ fetcher })
+  assert.deepEqual(results.map(({ status }) => status), ['success', 'error', 'success', 'success'])
+  assert.equal(results[1].error, 'network down')
+  assert.equal(detailMap(results[2].details)['国家/地区'], '🇩🇪 Germany')
+  assert.equal(detailMap(results[3].details)['主机名'], 'host.example')
+  assert.equal(results[0].details.length, 0)
 })
 
-test('falls back when the primary returns invalid JSON or a non-IP value', async () => {
-  let calls = 0
-  const fetcher = async () => {
-    calls++
-    return new Response(calls === 1 ? '<html>' : '{"ip":"not-an-ip"}', { status: 200 })
+test('reports the HTTP status and API error text from a failing service', async () => {
+  const fetcher = async (url) => url === urls[3]
+    ? new Response('{"error":"quota exhausted"}', { status: 429 })
+    : jsonResponse({ ip: '198.51.100.7' })
+  const results = await lookupPublicIps({ fetcher })
+  assert.equal(results[3].status, 'error')
+  assert.match(results[3].error, /HTTP 429/)
+  assert.match(results[3].error, /quota exhausted/)
+  assert.equal(results[0].status, 'success')
+})
+
+test('returns a failure result for every service instead of throwing', async () => {
+  const fetcher = async () => { throw new TypeError('network down') }
+  const results = await lookupPublicIps({ fetcher })
+  assert.equal(results.length, 4)
+  assert.ok(results.every(({ status, error }) => status === 'error' && error === 'network down'))
+})
+
+test('times out a stalled service without blocking the other three', async () => {
+  const fetcher = (url) => {
+    if (url === urls[0]) return new Promise(() => {})
+    return Promise.resolve(jsonResponse({ ip: '198.51.100.8' }))
   }
-  await assert.rejects(lookupPublicIp({ fetcher }), { message: IP_LOOKUP_FAILED_MESSAGE })
-  assert.equal(calls, 2)
+  const results = await lookupPublicIps({ fetcher, timeoutMs: 10 })
+  assert.equal(results[0].status, 'error')
+  assert.match(results[0].error, /超时/)
+  assert.deepEqual(results.slice(1).map(({ status }) => status), ['success', 'success', 'success'])
 })
 
-test('reports one clear failure after both services fail', async () => {
-  let calls = 0
-  const fetcher = async () => { calls++; throw new TypeError('network down') }
-  await assert.rejects(lookupPublicIp({ fetcher }), { message: IP_LOOKUP_FAILED_MESSAGE })
-  assert.equal(calls, 2)
-})
-
-test('times out a stalled service and asks the next one', async () => {
-  const calls = []
-  const fetcher = (url, { signal }) => {
-    calls.push(url)
-    if (calls.length === 1) {
-      return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
-    }
-    return Promise.resolve(new Response('{"ip":"198.51.100.8"}', { status: 200 }))
-  }
-  const result = await lookupPublicIp({ fetcher, timeoutMs: 10 })
-  assert.equal(result.ip, '198.51.100.8')
-  assert.equal(calls.length, 2)
-})
-
-test('stops trying services when the caller aborts', async () => {
+test('aborts every in-flight request when the caller aborts', async () => {
   const controller = new AbortController()
-  let calls = 0
+  const signals = []
   const fetcher = (url, { signal }) => {
-    calls++
+    signals.push(signal)
     return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
   }
-  const pending = lookupPublicIp({ fetcher, signal: controller.signal })
+  const pending = lookupPublicIps({ fetcher, signal: controller.signal })
+  assert.equal(signals.length, 4)
   controller.abort()
   await assert.rejects(pending, { name: 'AbortError' })
-  assert.equal(calls, 1)
+  assert.ok(signals.every((signal) => signal.aborted))
+})
+
+test('reports each service result as it settles', async () => {
+  const seen = []
+  const results = await lookupPublicIps({
+    fetcher: async () => jsonResponse({ ip: '198.51.100.7' }),
+    onResult: (result) => seen.push(result.id),
+  })
+  assert.equal(seen.length, 4)
+  assert.deepEqual(seen.slice().sort(), ['ip-sb', 'ipapi-is', 'ipify', 'ipwho-is'])
+  assert.equal(results.length, 4)
 })
