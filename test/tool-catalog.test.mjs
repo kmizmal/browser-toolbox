@@ -4,9 +4,9 @@ import { filterTools, findTool, toolCount, toolGroups } from '../src/tool-catalo
 
 const paths = (groups) => groups.flatMap(({ tools }) => tools.map(({ path }) => path))
 
-test('the directory keeps all 22 hash entrances, each in one category', () => {
+test('the directory keeps all 23 hash entrances, each in one category', () => {
   const expected = [
-    '/json', '/encoding', '/timestamp', '/text', '/image', '/image-crop', '/cron', '/regex', '/keyboard', '/mouse',
+    '/json', '/encoding', '/timestamp', '/text', '/image', '/image-crop', '/cron', '/regex', '/keyboard', '/russian-keyboard', '/mouse',
     '/uuid', '/totp', '/radix', '/ua', '/ip', '/md5', '/image-base64', '/aes', '/crc', '/screen-record', '/openai-api', '/password',
   ]
   assert.equal(toolCount, expected.length)
@@ -14,6 +14,7 @@ test('the directory keeps all 22 hash entrances, each in one category', () => {
   assert.equal(findTool('/screen-record').group.id, 'media')
   assert.equal(findTool('/openai-api').group.id, 'development')
   assert.equal(findTool('/ip').group.id, 'device')
+  assert.equal(findTool('/russian-keyboard').group.id, 'device')
   assert.equal(findTool('/unknown'), undefined)
 })
 
@@ -23,10 +24,12 @@ test('directory search combines localized names, aliases and type labels', () =>
   assert.deepEqual(paths(filterTools('手机号 邮箱')), ['/regex'])
   assert.deepEqual(paths(filterTools('毫秒')), ['/timestamp'])
   assert.deepEqual(paths(filterTools('出口 ip')), ['/ip'])
+  assert.deepEqual(paths(filterTools('俄语 йцукен')), ['/russian-keyboard'])
 })
 
 test('category and search combine without empty groups; reset returns every tool', () => {
   assert.deepEqual(paths(filterTools('  ', 'media')), ['/image', '/image-crop', '/image-base64', '/screen-record'])
+  assert.deepEqual(paths(filterTools('', 'device')), ['/ua', '/ip', '/keyboard', '/russian-keyboard', '/mouse'])
   assert.deepEqual(paths(filterTools('base64', 'media')), ['/image-base64'])
   assert.deepEqual(filterTools('json', 'media'), [])
   assert.deepEqual(filterTools('no matches'), [])

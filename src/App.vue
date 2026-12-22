@@ -6,6 +6,7 @@ import ImageCropTools from './components/ImageCropTools.vue'
 import CronTools from './components/CronTools.vue'
 import RegexTools from './components/RegexTools.vue'
 import KeyboardTools from './components/KeyboardTools.vue'
+import RussianKeyboardTools from './components/RussianKeyboardTools.vue'
 import MousePollingTools from './components/MousePollingTools.vue'
 import UuidTools from './components/UuidTools.vue'
 import TotpTools from './components/TotpTools.vue'
@@ -27,6 +28,7 @@ const views = {
   '/cron': CronTools,
   '/regex': RegexTools,
   '/keyboard': KeyboardTools,
+  '/russian-keyboard': RussianKeyboardTools,
   '/mouse': MousePollingTools,
   '/uuid': UuidTools,
   '/totp': TotpTools,

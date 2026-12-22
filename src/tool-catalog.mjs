@@ -48,6 +48,7 @@ export const toolGroups = [
       { path: '/ua', name: '浏览器 UA 检测', badge: 'UA', description: '解析 User-Agent，查看浏览器、系统与设备类型。' },
       { path: '/ip', name: '公网 IP 查询', badge: 'IP', description: '同时向四个 IP 查询服务查询公网出口 IP，并对照地址与附加信息。', keywords: '客户端 IP 地址 出口 IP ipify ip.sb ipwho.is api.ipapi.is' },
       { path: '/keyboard', name: '键盘检测与键码查询', badge: 'KEY', description: '测试多键输入，查看键值、物理键位与键码。', keywords: 'keyboard keycode' },
+      { path: '/russian-keyboard', name: '俄语屏幕键盘', badge: 'RU', description: '用屏幕上的 ЙЦУКЕН 键或实体键盘输入并复制俄语文本。', keywords: '俄语 键盘 йцукен Russian keyboard 屏幕键盘 虚拟键盘' },
       { path: '/mouse', name: '鼠标回报率检测', badge: 'HZ', description: '估算浏览器收到的鼠标移动事件频率。', keywords: 'mouse polling rate' },
     ],
   },
