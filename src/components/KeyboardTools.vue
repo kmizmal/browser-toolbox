@@ -92,7 +92,7 @@ onBeforeUnmount(() => window.removeEventListener('blur', deactivate))
 .keyboard-row { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; margin: .3rem 0; list-style: none; }
 .keyboard-key { background: rgba(146, 175, 230, .1); border: 1px solid var(--control-line); border-radius: .4rem; padding: .25rem .4rem; min-width: 2rem; text-align: center; overflow-wrap: anywhere; }
 .keyboard-key.tested { background: var(--accent-soft); border-color: var(--accent-line); }
-.keyboard-key.pressed { color: #061126; background: var(--accent); border-color: var(--accent); }
+.keyboard-key.pressed { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .keyboard-details dd { overflow-wrap: anywhere; font-size: 1rem; }
 .keyboard-legend { margin-bottom: 0; font-size: .9rem; }
 </style>

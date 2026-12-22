@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +7,20 @@
     <meta name="description" content="在浏览器本地运行的 JSON、编码、时间戳、文本和图片工具。">
     <link rel="icon" type="image/png" sizes="32x32" href="https://img.zmal.top/favicon-32.png">
     <title>浏览器小工具</title>
+    <script>
+      (() => {
+        const root = document.documentElement
+        let theme = 'dark'
+        try {
+          const saved = localStorage.getItem('browser-toolbox-theme')
+          if (saved === 'light' || saved === 'dark') theme = saved
+          else if (window.matchMedia('(prefers-color-scheme: light)').matches) theme = 'light'
+        } catch {}
+        root.dataset.theme = theme
+        const meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.content = theme === 'light' ? '#f4f8ff' : '#070b16'
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>

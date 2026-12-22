@@ -1,6 +1,6 @@
 # 浏览器工具箱
 
-二十三个在浏览器本地运行的小工具。输入与结果不上传、不写入浏览器存储，也不进入网址；复制操作需要手动点击。分享工具链接不会分享输入内容。有两个例外：OpenAI 接口测试页仅在手动发送时直连所填的 API 服务；公网 IP 查询仅在点击查询时同时向 ipify、ip.sb、ipwho.is 和 api.ipapi.is 发送请求。
+二十三个在浏览器本地运行的小工具。输入与结果不上传、不写入浏览器存储，也不进入网址（界面仅在本机记住明暗主题偏好）；复制操作需要手动点击。分享工具链接不会分享输入内容。有两个例外：OpenAI 接口测试页仅在手动发送时直连所填的 API 服务；公网 IP 查询仅在点击查询时同时向 ipify、ip.sb、ipwho.is 和 api.ipapi.is 发送请求。
 
 ## 启动与测试
 
@@ -54,7 +54,7 @@ pnpm dev
 
 ## 界面与第三方组件
 
-界面采用深色极光背景、玻璃质感顶栏与卡片，支持键盘操作，并在 `prefers-reduced-motion: reduce` 下关闭装饰性动画与入场效果。
+界面提供两套主题：深色极光（暗色模式）与晨雾极光（亮色模式），共用同一套布局、卡片追光与文字模糊入场。首次打开时跟随系统的 `prefers-color-scheme`，顶栏的太阳/月亮按钮可随时切换；手动选择后仅在本机 `localStorage` 的 `browser-toolbox-theme` 键中保存，并在页面绘制前恢复，同时更新浏览器的 `theme-color`。界面支持键盘操作，并在 `prefers-reduced-motion: reduce` 下关闭装饰性动画与入场效果。
 
 工具卡片的指针追光使用 [Vue Bits](https://github.com/davidhdev/vue-bits) 的 `SpotlightCard` 组件源码，直接内置在 `src/components/SpotlightCard.vue`。许可证为 MIT + Commons Clause：可在网站或产品中作为应用的一部分使用，但不得单独转售或再分发组件本体，完整许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。首页标题的逐字模糊入场与背景极光以纯 CSS 实现（参考 Vue Bits `BlurText` 的视觉效果，未引入其 `motion-v` 依赖或 Tailwind）。应用不加载外部字体，也没有新增运行时依赖。
 

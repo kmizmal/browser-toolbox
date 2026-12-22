@@ -22,6 +22,7 @@ import IpLookupTools from './components/IpLookupTools.vue'
 import PasswordTools from './components/PasswordTools.vue'
 import SpotlightCard from './components/SpotlightCard.vue'
 import { filterTools, findTool, toolCount, toolGroups } from './tool-catalog.mjs'
+import { applyTheme, nextTheme, readStoredTheme, resolveTheme, writeStoredTheme } from './core/theme.mjs'
 
 const views = {
   '/image': ImageTools,
@@ -59,6 +60,35 @@ const privacyNote = computed(() => {
   return '浏览器内处理，不上传'
 })
 
+const storage = (() => {
+  try { return window.localStorage } catch { return null }
+})()
+const prefersLight = window.matchMedia('(prefers-color-scheme: light)')
+const storedTheme = readStoredTheme(storage)
+const theme = ref(resolveTheme(storedTheme, prefersLight.matches))
+const themeToggleLabel = computed(() => theme.value === 'dark' ? '切换到亮色模式' : '切换到暗色模式')
+const spotlightOptions = computed(() => theme.value === 'light'
+  ? { theme: 'light', spotlightColor: '#2f6bff', intensity: 0.75, borderGlow: 0.95 }
+  : { theme: 'dark', spotlightColor: '#8fc8ff', intensity: 0.2, borderGlow: 0.7 })
+let followsSystem = storedTheme === null
+
+applyTheme(theme.value)
+
+function setTheme(value) {
+  theme.value = value
+  applyTheme(value)
+}
+
+function toggleTheme() {
+  followsSystem = false
+  setTheme(nextTheme(theme.value))
+  writeStoredTheme(storage, theme.value)
+}
+
+function onSystemThemeChange(event) {
+  if (followsSystem) setTheme(event.matches ? 'light' : 'dark')
+}
+
 function resetSearch(resetGroup = false) {
   query.value = ''
   if (resetGroup) groupId.value = ''
@@ -84,8 +114,12 @@ const onHash = () => syncRoute()
 onMounted(() => {
   syncRoute(false)
   window.addEventListener('hashchange', onHash)
+  prefersLight.addEventListener('change', onSystemThemeChange)
 })
-onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
+onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', onHash)
+  prefersLight.removeEventListener('change', onSystemThemeChange)
+})
 </script>
 
 <template>
@@ -104,7 +138,24 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
         </svg>
         <span>浏览器小工具</span>
       </a>
-      <span class="local"><span aria-hidden="true"></span> {{ privacyNote }}</span>
+      <div class="masthead-tools">
+        <span class="local"><span aria-hidden="true"></span> {{ privacyNote }}</span>
+        <button
+          class="theme-toggle"
+          type="button"
+          :aria-label="themeToggleLabel"
+          :title="themeToggleLabel"
+          @click="toggleTheme"
+        >
+          <svg v-if="theme === 'dark'" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7" />
+            <path d="M12 2v2.3M12 19.7V22M4.93 4.93l1.63 1.63M17.44 17.44l1.63 1.63M2 12h2.3M19.7 12H22M4.93 19.07l1.63-1.63M17.44 6.56l1.63-1.63" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" />
+          </svg>
+        </button>
+      </div>
     </header>
 
     <main v-if="home" class="directory">
@@ -150,11 +201,8 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
           <li v-for="tool in group.tools" :key="tool.path">
             <SpotlightCard
               class="tool-card-shell"
-              theme="dark"
-              spotlight-color="#8fc8ff"
-              :intensity="0.2"
+              v-bind="spotlightOptions"
               :spotlight-size="280"
-              :border-glow="0.7"
               :proximity="70"
             >
               <a :href="'#' + tool.path" class="tool-card">
