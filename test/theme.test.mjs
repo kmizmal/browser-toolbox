@@ -50,7 +50,7 @@ test('applyTheme updates the document attribute and theme color', () => {
   assert.equal(root.dataset.theme, 'light')
   assert.equal(attributes.content, THEME_COLORS.light)
   assert.equal(THEME_COLORS.dark, '#070b16')
-  assert.equal(THEME_COLORS.light, '#f4f8ff')
+  assert.equal(THEME_COLORS.light, '#f6efe2')
   assert.equal(applyTheme('invalid', { root, meta }), 'dark')
   assert.equal(root.dataset.theme, 'dark')
   assert.equal(attributes.content, THEME_COLORS.dark)

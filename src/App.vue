@@ -68,7 +68,7 @@ const storedTheme = readStoredTheme(storage)
 const theme = ref(resolveTheme(storedTheme, prefersLight.matches))
 const themeToggleLabel = computed(() => theme.value === 'dark' ? '切换到亮色模式' : '切换到暗色模式')
 const spotlightOptions = computed(() => theme.value === 'light'
-  ? { theme: 'light', spotlightColor: '#2f6bff', intensity: 0.75, borderGlow: 0.95 }
+  ? { theme: 'light', spotlightColor: '#d96a2d', intensity: 0.58, borderGlow: 0.9 }
   : { theme: 'dark', spotlightColor: '#8fc8ff', intensity: 0.2, borderGlow: 0.7 })
 let followsSystem = storedTheme === null
 

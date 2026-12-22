@@ -2,7 +2,7 @@ export const THEME_STORAGE_KEY = 'browser-toolbox-theme'
 
 export const THEME_COLORS = {
   dark: '#070b16',
-  light: '#f4f8ff',
+  light: '#f6efe2',
 }
 
 export function isTheme(value) {
