@@ -115,7 +115,7 @@ onBeforeUnmount(() => {
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem }
 .card-head h3 { margin: 0; font-size: 1rem }
 .status { flex: none; padding: .1rem .45rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .78rem; font-weight: 650 }
-.result-card.error .status { background: #fbe9e9; color: var(--error) }
+.result-card.error .status { background: var(--error-soft); color: var(--error) }
 .result-card.pending .status { background: var(--surface); color: var(--muted) }
 .ip-value { margin: .55rem 0; font-size: 1.2rem; font-weight: 600 }
 .details { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem .6rem; margin: .55rem 0; font-size: .84rem }

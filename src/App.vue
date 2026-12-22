@@ -20,6 +20,7 @@ import ScreenRecordTools from './components/ScreenRecordTools.vue'
 import OpenAiProbeTools from './components/OpenAiProbeTools.vue'
 import IpLookupTools from './components/IpLookupTools.vue'
 import PasswordTools from './components/PasswordTools.vue'
+import SpotlightCard from './components/SpotlightCard.vue'
 import { filterTools, findTool, toolCount, toolGroups } from './tool-catalog.mjs'
 
 const views = {
@@ -89,6 +90,12 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
 
 <template>
   <div class="layout">
+    <div class="backdrop" aria-hidden="true">
+      <span class="aurora aurora-cyan"></span>
+      <span class="aurora aurora-violet"></span>
+      <span class="aurora aurora-mint"></span>
+    </div>
+
     <header class="masthead">
       <a href="#/" class="brand">
         <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
@@ -102,9 +109,12 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
 
     <main v-if="home" class="directory">
       <div class="directory-head">
-        <div>
-          <h1 ref="heading" tabindex="-1">工具目录</h1>
-          <p>按名称、简称或用途查找。</p>
+        <div class="hero-copy">
+          <p class="hero-eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> {{ toolCount }} 个本地工具 · {{ toolGroups.length }} 个分类</p>
+          <h1 ref="heading" tabindex="-1" class="hero-title" aria-label="工具目录">
+            <span v-for="(char, index) in '工具目录'" :key="index" class="title-char" aria-hidden="true" :style="{ '--char-index': index }">{{ char }}</span>
+          </h1>
+          <p class="hero-lead">把浏览器变成顺手的工具台。<span>无需安装，搜索即用；数据优先留在本机。</span></p>
         </div>
         <div class="tool-search" role="search" aria-label="搜索工具">
           <label for="tool-search">搜索工具</label>
@@ -138,16 +148,26 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
         </div>
         <ul class="tool-grid">
           <li v-for="tool in group.tools" :key="tool.path">
-            <a :href="'#' + tool.path" class="tool-card">
-              <span class="tool-badge" aria-hidden="true">{{ tool.badge }}</span>
-              <span class="card-copy">
-                <strong>{{ tool.name }}</strong>
-                <span>{{ tool.description }}</span>
-              </span>
-              <svg class="card-arrow" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                <path d="m8 5 5 5-5 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" />
-              </svg>
-            </a>
+            <SpotlightCard
+              class="tool-card-shell"
+              theme="dark"
+              spotlight-color="#8fc8ff"
+              :intensity="0.2"
+              :spotlight-size="280"
+              :border-glow="0.7"
+              :proximity="70"
+            >
+              <a :href="'#' + tool.path" class="tool-card">
+                <span class="tool-badge" aria-hidden="true">{{ tool.badge }}</span>
+                <span class="card-copy">
+                  <strong>{{ tool.name }}</strong>
+                  <span>{{ tool.description }}</span>
+                </span>
+                <svg class="card-arrow" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                  <path d="m8 5 5 5-5 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" />
+                </svg>
+              </a>
+            </SpotlightCard>
           </li>
         </ul>
       </section>

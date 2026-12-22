@@ -86,13 +86,13 @@ onBeforeUnmount(() => window.removeEventListener('blur', deactivate))
 </template>
 
 <style scoped>
-.keyboard-zone { margin-top: .75rem; border: 1px solid #b2c5d0; border-radius: .5rem; padding: .8rem; background: #edf3f7; }
-.keyboard-zone:focus { outline: 2px solid #265773; outline-offset: 2px; }
+.keyboard-zone { margin-top: .75rem; border: 1px solid var(--line); border-radius: .7rem; padding: .8rem; background: var(--surface-soft); }
+.keyboard-zone:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 .keyboard-summary { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-bottom: .75rem; }
 .keyboard-row { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; margin: .3rem 0; list-style: none; }
-.keyboard-key { background: white; border: 1px solid #b2c5d0; border-radius: .35rem; padding: .25rem .4rem; min-width: 2rem; text-align: center; overflow-wrap: anywhere; }
-.keyboard-key.tested { background: #d5e9f4; border-color: #7093a7; }
-.keyboard-key.pressed { color: white; background: #265773; border-color: #265773; }
+.keyboard-key { background: rgba(146, 175, 230, .1); border: 1px solid var(--control-line); border-radius: .4rem; padding: .25rem .4rem; min-width: 2rem; text-align: center; overflow-wrap: anywhere; }
+.keyboard-key.tested { background: var(--accent-soft); border-color: var(--accent-line); }
+.keyboard-key.pressed { color: #061126; background: var(--accent); border-color: var(--accent); }
 .keyboard-details dd { overflow-wrap: anywhere; font-size: 1rem; }
 .keyboard-legend { margin-bottom: 0; font-size: .9rem; }
 </style>

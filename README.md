@@ -49,7 +49,14 @@ pnpm dev
 - `vite.config.js`：Vue 插件及相对资源路径。
 - `wrangler.jsonc`：Cloudflare Workers 静态资源配置。
 - `.github/workflows/deploy.yml`：GitHub Actions 自动部署工作流。
+- `THIRD_PARTY_NOTICES.md`：内置第三方界面组件的许可与署名。
 - `dist/`：生产构建输出，不是源码。
+
+## 界面与第三方组件
+
+界面采用深色极光背景、玻璃质感顶栏与卡片，支持键盘操作，并在 `prefers-reduced-motion: reduce` 下关闭装饰性动画与入场效果。
+
+工具卡片的指针追光使用 [Vue Bits](https://github.com/davidhdev/vue-bits) 的 `SpotlightCard` 组件源码，直接内置在 `src/components/SpotlightCard.vue`。许可证为 MIT + Commons Clause：可在网站或产品中作为应用的一部分使用，但不得单独转售或再分发组件本体，完整许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。首页标题的逐字模糊入场与背景极光以纯 CSS 实现（参考 Vue Bits `BlurText` 的视觉效果，未引入其 `motion-v` 依赖或 Tailwind）。应用不加载外部字体，也没有新增运行时依赖。
 
 ## 静态部署
 
