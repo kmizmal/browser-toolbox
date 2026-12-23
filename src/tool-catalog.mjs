@@ -26,6 +26,7 @@ export const toolGroups = [
     tools: [
       { path: '/image', name: '图片压缩与格式转换', badge: 'IMG', description: '调整尺寸和质量，转换为 PNG、JPEG 或 WebP。', keywords: 'jpg photo' },
       { path: '/image-crop', name: '图片在线裁剪', badge: 'CROP', description: '拖动或输入像素坐标裁剪图片，导出 PNG。', keywords: 'crop 剪切 截图' },
+      { path: '/image-diff', name: '图片找不同', badge: 'DIFF', description: '上传两张同尺寸图片，自动标出全部差异，可切换横版或竖版查看。', keywords: '找不同 差异 对比 diff compare spot difference' },
       { path: '/image-base64', name: '图片与 Base64 转换', badge: 'IMG64', description: '在图片、Base64 与 Data URL 之间转换，保留原始文件。' },
       { path: '/screen-record', name: '网页录屏', badge: 'REC', description: '录制获准共享的屏幕、窗口或标签页。', keywords: '屏幕录制 视频 screen recorder' },
     ],

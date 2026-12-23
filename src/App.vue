@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ToolPage from './components/ToolPage.vue'
 import ImageTools from './components/ImageTools.vue'
 import ImageCropTools from './components/ImageCropTools.vue'
+import ImageDiffTools from './components/ImageDiffTools.vue'
 import CronTools from './components/CronTools.vue'
 import RegexTools from './components/RegexTools.vue'
 import KeyboardTools from './components/KeyboardTools.vue'
@@ -27,6 +28,7 @@ import { applyTheme, nextTheme, readStoredTheme, resolveTheme, writeStoredTheme 
 const views = {
   '/image': ImageTools,
   '/image-crop': ImageCropTools,
+  '/image-diff': ImageDiffTools,
   '/cron': CronTools,
   '/regex': RegexTools,
   '/keyboard': KeyboardTools,
