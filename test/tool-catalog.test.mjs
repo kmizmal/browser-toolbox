@@ -27,6 +27,7 @@ test('directory search combines localized names, aliases and type labels', () =>
   assert.deepEqual(paths(filterTools('出口 ip')), ['/ip'])
   assert.deepEqual(paths(filterTools('俄语 йцукен')), ['/russian-keyboard'])
   assert.deepEqual(paths(filterTools('找不同')), ['/image-diff'])
+  assert.deepEqual(paths(filterTools('切分图')), ['/image-diff'])
 })
 
 test('category and search combine without empty groups; reset returns every tool', () => {

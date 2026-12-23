@@ -4,9 +4,12 @@ import { imageKind } from '../core/image.mjs'
 import {
   DEFAULT_DIFF_MODE,
   DEFAULT_DIFF_THRESHOLD,
+  DEFAULT_SPLIT_DIRECTION,
   DIFF_MODES,
   MAX_DIFF_PIXELS,
+  SPLIT_DIRECTIONS,
   diffImages,
+  splitImagePair,
 } from '../core/imageDiff.mjs'
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -22,12 +25,21 @@ const error = ref('')
 const busy = ref(false)
 const inputA = ref(null)
 const inputB = ref(null)
+const inputMode = ref('pair')
+const splitDirection = ref(DEFAULT_SPLIT_DIRECTION)
+const splitSource = shallowRef(null)
+const inputSplit = ref(null)
 
 let revision = 0
 let compareRevision = 0
 let compareTimer = 0
 
 const panels = computed(() => [first.value, second.value])
+function panelLabel(index) {
+  if (inputMode.value === 'pair') return index ? '图片 B' : '图片 A'
+  if (splitDirection.value === 'columns') return index ? '右半' : '左半'
+  return index ? '下半' : '上半'
+}
 const resultSummary = computed(() => {
   if (!result.value) return ''
   return result.value.count ? `找到 ${result.value.count} 处差异` : '没有发现差异。'
@@ -48,6 +60,65 @@ function stopCompare() {
 
 function sizeMismatchMessage(a, b) {
   return `两张图片尺寸不一致（${a.width}×${a.height} 与 ${b.width}×${b.height}），请使用同尺寸的图片。`
+}
+
+function dropPanels() {
+  if (first.value?.url) URL.revokeObjectURL(first.value.url)
+  if (second.value?.url) URL.revokeObjectURL(second.value.url)
+  first.value = null
+  second.value = null
+}
+
+async function readImagePixels(file, token) {
+  if (!file.size || file.size > MAX_FILE_BYTES) throw new Error('请选择不超过 20 MiB 的非空图片。')
+  const prefix = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+  if (token !== revision) return null
+  if (!['PNG', 'JPEG', 'WebP'].includes(imageKind(prefix))) throw new Error('请选择 PNG、JPEG 或 WebP 图片。')
+
+  let bitmap = null
+  try {
+    try {
+      bitmap = await createImageBitmap(file)
+    } catch {
+      throw new Error('浏览器无法读取这张图片，请检查文件是否损坏。')
+    }
+    if (token !== revision) return null
+
+    const { width, height } = bitmap
+    if (width * height > MAX_DIFF_PIXELS || Math.max(width, height) > MAX_EDGE) {
+      throw new Error('图片过大，请缩小后重试（单张不超过 1600 万像素、最长边不超过 8192 像素）。')
+    }
+
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('浏览器无法读取这张图片，请检查文件是否损坏。')
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, width, height)
+    context.drawImage(bitmap, 0, 0)
+    const pixels = context.getImageData(0, 0, width, height).data
+    canvas.width = 0
+    canvas.height = 0
+    if (token !== revision) return null
+    return { width, height, pixels }
+  } finally {
+    bitmap?.close?.()
+  }
+}
+
+async function pixelsToPngUrl(pixels, width, height) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('浏览器无法生成切分预览。')
+  context.putImageData(new ImageData(pixels, width, height), 0, 0)
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+  canvas.width = 0
+  canvas.height = 0
+  if (!blob) throw new Error('浏览器无法生成切分预览。')
+  return URL.createObjectURL(blob)
 }
 
 function scheduleCompare(delay = 0) {
@@ -113,41 +184,12 @@ async function choose(slot, file) {
   result.value = null
   busy.value = false
 
-  let bitmap = null
   let loaded = null
 
   try {
-    if (!file.size || file.size > MAX_FILE_BYTES) throw new Error('请选择不超过 20 MiB 的非空图片。')
-    const prefix = new Uint8Array(await file.slice(0, 12).arrayBuffer())
-    if (token !== revision) return
-    if (!['PNG', 'JPEG', 'WebP'].includes(imageKind(prefix))) throw new Error('请选择 PNG、JPEG 或 WebP 图片。')
-
-    try {
-      bitmap = await createImageBitmap(file)
-    } catch {
-      throw new Error('浏览器无法读取这张图片，请检查文件是否损坏。')
-    }
-    if (token !== revision) return
-
-    const { width, height } = bitmap
-    if (width * height > MAX_DIFF_PIXELS || Math.max(width, height) > MAX_EDGE) {
-      throw new Error('图片过大，请缩小后重试（单张不超过 1600 万像素、最长边不超过 8192 像素）。')
-    }
-
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('浏览器无法读取这张图片，请检查文件是否损坏。')
-    context.fillStyle = '#fff'
-    context.fillRect(0, 0, width, height)
-    context.drawImage(bitmap, 0, 0)
-    const pixels = context.getImageData(0, 0, width, height).data
-    canvas.width = 0
-    canvas.height = 0
-    if (token !== revision) return
-
-    loaded = { name: file.name, url: URL.createObjectURL(file), width, height, pixels }
+    const read = await readImagePixels(file, token)
+    if (!read || token !== revision) return
+    loaded = { name: file.name, url: URL.createObjectURL(file), ...read }
     const previous = target.value
     target.value = loaded
     if (previous?.url) URL.revokeObjectURL(previous.url)
@@ -157,8 +199,6 @@ async function choose(slot, file) {
       result.value = null
       error.value = err instanceof Error ? err.message : '无法读取这张图片。'
     }
-  } finally {
-    bitmap?.close?.()
   }
 
   if (token !== revision || !loaded) return
@@ -174,15 +214,102 @@ async function choose(slot, file) {
   scheduleCompare()
 }
 
+function onPickSplit(event) {
+  chooseSplit(event.target.files?.[0])
+}
+
+async function chooseSplit(file) {
+  if (!file) return
+  const token = ++revision
+  stopCompare()
+  error.value = ''
+  result.value = null
+  busy.value = false
+  dropPanels()
+  splitSource.value = null
+
+  try {
+    const read = await readImagePixels(file, token)
+    if (!read || token !== revision) return
+    splitSource.value = { name: file.name, ...read }
+  } catch (err) {
+    if (token === revision) {
+      stopCompare()
+      result.value = null
+      error.value = err instanceof Error ? err.message : '无法读取这张图片。'
+      busy.value = false
+    }
+    return
+  }
+
+  if (token !== revision) return
+  await buildSplit()
+}
+
+async function buildSplit() {
+  const source = splitSource.value
+  if (!source) return
+
+  const token = ++revision
+  const direction = splitDirection.value
+  stopCompare()
+  error.value = ''
+  result.value = null
+  busy.value = true
+  dropPanels()
+
+  const urls = []
+  try {
+    const split = splitImagePair(source.pixels, source.width, source.height, direction)
+    const urlA = await pixelsToPngUrl(split.a, split.width, split.height)
+    urls.push(urlA)
+    if (token !== revision) {
+      urls.forEach((url) => URL.revokeObjectURL(url))
+      return
+    }
+    const urlB = await pixelsToPngUrl(split.b, split.width, split.height)
+    urls.push(urlB)
+    if (token !== revision) {
+      urls.forEach((url) => URL.revokeObjectURL(url))
+      return
+    }
+
+    first.value = { name: source.name, url: urlA, width: split.width, height: split.height, pixels: split.a }
+    second.value = { name: source.name, url: urlB, width: split.width, height: split.height, pixels: split.b }
+    urls.length = 0
+    error.value = ''
+    busy.value = false
+    scheduleCompare()
+  } catch (err) {
+    urls.forEach((url) => URL.revokeObjectURL(url))
+    if (token === revision) {
+      error.value = err instanceof Error ? err.message : '无法切分这张图片。'
+      result.value = null
+      busy.value = false
+    }
+  }
+}
+
+function setInputMode(next) {
+  if (next === inputMode.value) return
+  clear()
+  inputMode.value = next
+}
+
+function setSplitDirection(next) {
+  if (next === splitDirection.value) return
+  splitDirection.value = next
+  if (inputMode.value === 'split' && splitSource.value) void buildSplit()
+}
+
 function clear() {
   revision++
   stopCompare()
-  if (first.value?.url) URL.revokeObjectURL(first.value.url)
-  if (second.value?.url) URL.revokeObjectURL(second.value.url)
-  first.value = null
-  second.value = null
+  dropPanels()
+  splitSource.value = null
   if (inputA.value) inputA.value.value = ''
   if (inputB.value) inputB.value.value = ''
+  if (inputSplit.value) inputSplit.value.value = ''
   result.value = null
   error.value = ''
   busy.value = false
@@ -205,9 +332,14 @@ onBeforeUnmount(clear)
 </script>
 
 <template>
-  <p class="intro">上传两张同尺寸的图片，自动标出全部差异。图片只在浏览器本地处理，不上传、不保存。</p>
+  <p class="intro">上传两张同尺寸的图片，或上传一张切分图按正中等分，自动标出全部差异。图片只在浏览器本地处理，不上传、不保存。</p>
   <section class="pane image-diff-tool">
-    <div class="upload-grid">
+    <div class="input-mode-choice" role="group" aria-label="输入方式">
+      <span class="choice-label">输入方式</span>
+      <button type="button" class="secondary" :aria-pressed="inputMode === 'pair'" @click="setInputMode('pair')">两张图</button>
+      <button type="button" class="secondary" :aria-pressed="inputMode === 'split'" @click="setInputMode('split')">单张切分图</button>
+    </div>
+    <div v-if="inputMode === 'pair'" class="upload-grid">
       <label class="image-slot" for="image-diff-a">
         <span class="slot-title">图片 A</span>
         <input
@@ -233,6 +365,32 @@ onBeforeUnmount(clear)
         <span v-else class="slot-meta">PNG、JPEG 或 WebP，最大 20 MiB</span>
       </label>
     </div>
+    <div v-else class="split-upload">
+      <label class="image-slot" for="image-diff-split">
+        <span class="slot-title">切分图</span>
+        <input
+          id="image-diff-split"
+          ref="inputSplit"
+          type="file"
+          accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+          @change="onPickSplit"
+        >
+        <span v-if="splitSource" class="slot-meta split-meta">{{ splitSource.name }} · {{ splitSource.width }} × {{ splitSource.height }}</span>
+        <span v-else class="slot-meta">PNG、JPEG 或 WebP，最大 20 MiB</span>
+      </label>
+      <div class="split-direction" role="group" aria-label="切分方向">
+        <span class="choice-label">切分方向</span>
+        <button
+          v-for="item in SPLIT_DIRECTIONS"
+          :key="item.id"
+          type="button"
+          class="secondary"
+          :aria-pressed="splitDirection === item.id"
+          @click="setSplitDirection(item.id)"
+        >{{ item.label }}</button>
+      </div>
+    </div>
+    <p v-if="inputMode === 'split'" class="hint">正中等分；奇数宽高会丢弃中央 1 列或 1 行。</p>
 
     <div class="diff-controls">
       <div class="layout-choice" role="group" aria-label="图片排列方式">
@@ -250,28 +408,28 @@ onBeforeUnmount(clear)
           <output>{{ threshold }}</output>
         </span>
       </label>
-      <button type="button" class="secondary clear-button" :disabled="!first && !second" @click="clear">清空</button>
+      <button type="button" class="secondary clear-button" :disabled="!first && !second && !splitSource" @click="clear">清空</button>
     </div>
     <p class="hint">数值越小越敏感；分块均值按 8×8 块比较，更抗压缩噪点。</p>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="busy" class="hint" role="status">正在比较…</p>
-    <p v-else-if="first && !second" class="hint">已载入图片 A，请再选择图片 B。</p>
-    <p v-else-if="second && !first" class="hint">已载入图片 B，请再选择图片 A。</p>
+    <p v-else-if="inputMode === 'pair' && first && !second" class="hint">已载入图片 A，请再选择图片 B。</p>
+    <p v-else-if="inputMode === 'pair' && second && !first" class="hint">已载入图片 B，请再选择图片 A。</p>
 
     <section v-if="result" class="diff-result" aria-label="图片差异结果">
       <p class="diff-summary" role="status">{{ resultSummary }}</p>
       <div class="diff-stage" :class="'layout-' + layout" role="group" :aria-label="stageLabel">
         <figure v-for="(image, index) in panels" :key="index" class="diff-panel">
           <div class="diff-frame" :style="{ aspectRatio: `${image.width} / ${image.height}` }">
-            <img :src="image.url" :alt="`图片 ${index ? 'B' : 'A'}：${image.name}`">
+            <img :src="image.url" :alt="`${panelLabel(index)}：${image.name}`">
             <div class="diff-overlay" aria-hidden="true">
               <span v-for="(region, i) in result.regions" :key="i" class="diff-box" :style="boxStyle(region, image)">
                 <b>{{ i + 1 }}</b>
               </span>
             </div>
           </div>
-          <figcaption>图片 {{ index ? 'B' : 'A' }} · {{ image.name }} · {{ image.width }} × {{ image.height }}</figcaption>
+          <figcaption>{{ panelLabel(index) }} · {{ image.name }} · {{ image.width }} × {{ image.height }}</figcaption>
         </figure>
       </div>
     </section>
@@ -280,7 +438,14 @@ onBeforeUnmount(clear)
 
 <style scoped>
 .image-diff-tool { display: grid; gap: .9rem; min-width: 0; }
+.input-mode-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; min-width: 0; }
+.choice-label { color: var(--text-soft); font-size: .86rem; font-weight: 650; }
+.input-mode-choice button { min-width: 4.6rem; }
 .upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; min-width: 0; }
+.split-upload { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .75rem 1rem; min-width: 0; }
+.split-direction { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; min-width: 0; }
+.split-direction button { min-width: 4.8rem; }
+.split-meta { overflow-wrap: anywhere; }
 .image-slot { display: grid; gap: .35rem; min-width: 0; padding: .75rem .8rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--tint-bg); font-weight: 650; }
 .image-slot input[type="file"] { width: 100%; min-width: 0; margin-top: 0; padding: .35rem; font-size: .84rem; }
 .slot-meta { color: var(--muted); font-size: .8rem; font-weight: 400; line-height: 1.5; overflow-wrap: anywhere; }
@@ -307,6 +472,10 @@ onBeforeUnmount(clear)
 .diff-box b { position: absolute; top: 0; left: 0; display: grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .2rem; border-radius: 0 .3rem .3rem 0; color: var(--on-accent); background: var(--accent); font-size: .68rem; line-height: 1; }
 .diff-panel figcaption { margin-top: .4rem; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
 @media (max-width: 36rem) {
+  .input-mode-choice { align-items: stretch; }
+  .input-mode-choice button { flex: 1 1 auto; min-height: 2.75rem; }
+  .split-upload { grid-template-columns: 1fr; }
+  .split-direction button { flex: 1 1 auto; min-height: 2.75rem; }
   .diff-controls { align-items: stretch; }
   .threshold-field { flex-basis: 100%; }
   .clear-button { margin-left: 0; }
