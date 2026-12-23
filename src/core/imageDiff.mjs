@@ -8,14 +8,28 @@ export const DEFAULT_DIFF_THRESHOLD = 24
 export const BLOCK_SIZE = 8
 export const MAX_DIFF_PIXELS = 16_000_000
 
+export const SPLIT_DIRECTIONS = Object.freeze([
+  { id: 'columns', label: '左右切分' },
+  { id: 'rows', label: '上下切分' },
+])
+
+export const DEFAULT_SPLIT_DIRECTION = 'columns'
+
 const MERGE_GAP = 6
 const REGION_PADDING = 4
 
-function validateInput(a, b, width, height, mode, threshold) {
+function validatePixels(pixels, width, height) {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
     throw new Error('图片尺寸无效。')
   }
-  if (!a || !b || a.length !== width * height * 4 || b.length !== a.length) {
+  if (!pixels || pixels.length !== width * height * 4) {
+    throw new Error('像素数据长度与图片尺寸不一致。')
+  }
+}
+
+function validateInput(a, b, width, height, mode, threshold) {
+  validatePixels(a, width, height)
+  if (!b || b.length !== a.length) {
     throw new Error('像素数据长度与图片尺寸不一致。')
   }
   if (!DIFF_MODES.some((item) => item.id === mode)) {
@@ -189,4 +203,32 @@ export function diffImages(a, b, width, height, { mode = DEFAULT_DIFF_MODE, thre
   const boxes = componentsToBoxes(components, scaleX, scaleY, width, height)
   const regions = padAndSort(mergeBoxes(boxes), width, height)
   return { regions, count: regions.length }
+}
+
+export function splitImagePair(pixels, width, height, direction = DEFAULT_SPLIT_DIRECTION) {
+  validatePixels(pixels, width, height)
+  if (!SPLIT_DIRECTIONS.some((item) => item.id === direction)) throw new Error('不支持的切分方向。')
+
+  if (direction === 'columns') {
+    const half = Math.floor(width / 2)
+    if (half < 1) throw new Error('图片太小，无法按中线切分。')
+    const a = new Uint8ClampedArray(half * height * 4)
+    const b = new Uint8ClampedArray(half * height * 4)
+    for (let y = 0; y < height; y++) {
+      const row = y * width * 4
+      a.set(pixels.subarray(row, row + half * 4), y * half * 4)
+      b.set(pixels.subarray(row + (width - half) * 4, row + width * 4), y * half * 4)
+    }
+    return { a, b, width: half, height }
+  }
+
+  const half = Math.floor(height / 2)
+  if (half < 1) throw new Error('图片太小，无法按中线切分。')
+  const rowBytes = width * 4
+  return {
+    a: pixels.slice(0, half * rowBytes),
+    b: pixels.slice((height - half) * rowBytes, height * rowBytes),
+    width,
+    height: half,
+  }
 }

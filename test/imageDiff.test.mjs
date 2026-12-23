@@ -4,9 +4,12 @@ import {
   BLOCK_SIZE,
   DEFAULT_DIFF_MODE,
   DEFAULT_DIFF_THRESHOLD,
+  DEFAULT_SPLIT_DIRECTION,
   DIFF_MODES,
   MAX_DIFF_PIXELS,
+  SPLIT_DIRECTIONS,
   diffImages,
+  splitImagePair,
 } from '../src/core/imageDiff.mjs'
 
 function solid(width, height, rgb = [0, 0, 0]) {
@@ -28,6 +31,8 @@ function setPixel(data, width, x, y, [r, g, b]) {
   data[i + 2] = b
   data[i + 3] = 255
 }
+
+const reds = (data) => Array.from(data).filter((_, index) => index % 4 === 0)
 
 test('exports mode metadata and the documented limits', () => {
   assert.equal(DEFAULT_DIFF_MODE, 'pixel')
@@ -110,4 +115,63 @@ test('invalid inputs throw and inputs are not mutated', () => {
   diffImages(a, b, 2, 2)
   assert.deepEqual(a, snapshotA)
   assert.deepEqual(b, snapshotB)
+})
+
+test('exports split direction metadata and default', () => {
+  assert.equal(DEFAULT_SPLIT_DIRECTION, 'columns')
+  assert.deepEqual(SPLIT_DIRECTIONS, [
+    { id: 'columns', label: '左右切分' },
+    { id: 'rows', label: '上下切分' },
+  ])
+  assert.ok(Object.isFrozen(SPLIT_DIRECTIONS))
+})
+
+test('splitImagePair splits columns and rows into equal halves', () => {
+  const pixels = solid(4, 2)
+  for (let i = 0; i < 8; i++) pixels.set([i, i + 10, i + 20, 255], i * 4)
+  const snapshot = pixels.slice()
+
+  const columns = splitImagePair(pixels, 4, 2)
+  assert.equal(columns.width, 2)
+  assert.equal(columns.height, 2)
+  assert.deepEqual(reds(columns.a), [0, 1, 4, 5])
+  assert.deepEqual(reds(columns.b), [2, 3, 6, 7])
+  assert.deepEqual(Array.from(columns.a.slice(0, 4)), [0, 10, 20, 255])
+  assert.deepEqual(Array.from(columns.b.slice(0, 4)), [2, 12, 22, 255])
+
+  const rows = splitImagePair(pixels, 4, 2, 'rows')
+  assert.equal(rows.width, 4)
+  assert.equal(rows.height, 1)
+  assert.deepEqual(reds(rows.a), [0, 1, 2, 3])
+  assert.deepEqual(reds(rows.b), [4, 5, 6, 7])
+  assert.deepEqual(pixels, snapshot)
+})
+
+test('splitImagePair drops the center row or column for odd sizes', () => {
+  const pixels = solid(5, 5)
+  for (let i = 0; i < 25; i++) pixels.set([i, i, i, 255], i * 4)
+
+  const columns = splitImagePair(pixels, 5, 5, 'columns')
+  assert.equal(columns.width, 2)
+  assert.equal(columns.height, 5)
+  assert.deepEqual(reds(columns.a), [0, 1, 5, 6, 10, 11, 15, 16, 20, 21])
+  assert.deepEqual(reds(columns.b), [3, 4, 8, 9, 13, 14, 18, 19, 23, 24])
+
+  const rows = splitImagePair(pixels, 5, 5, 'rows')
+  assert.equal(rows.width, 5)
+  assert.equal(rows.height, 2)
+  assert.deepEqual(reds(rows.a), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+  assert.deepEqual(reds(rows.b), [15, 16, 17, 18, 19, 20, 21, 22, 23, 24])
+})
+
+test('splitImagePair rejects invalid sizes and directions', () => {
+  const pixels = solid(2, 2)
+  assert.throws(() => splitImagePair(pixels, 0, 2), /尺寸/)
+  assert.throws(() => splitImagePair(new Uint8ClampedArray(4), 2, 2), /像素数据/)
+  assert.throws(() => splitImagePair(pixels, 2, 2, 'diagonal'), /切分方向/)
+  assert.throws(() => splitImagePair(solid(1, 2), 1, 2, 'columns'), /太小/)
+  assert.throws(() => splitImagePair(solid(2, 1), 2, 1, 'rows'), /太小/)
+  const snapshot = pixels.slice()
+  splitImagePair(pixels, 2, 2)
+  assert.deepEqual(pixels, snapshot)
 })
