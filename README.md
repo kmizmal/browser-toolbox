@@ -1,6 +1,6 @@
 # 浏览器工具箱
 
-二十四个在浏览器本地运行的小工具。输入与结果不上传、不写入浏览器存储，也不进入网址（界面仅在本机记住明暗主题偏好）；复制操作需要手动点击。分享工具链接不会分享输入内容。有两个例外：OpenAI 接口测试页仅在手动发送时直连所填的 API 服务；公网 IP 查询仅在点击查询时同时向 ipify、ip.sb、ipwho.is 和 api.ipapi.is 发送请求。
+二十五个在浏览器本地运行的小工具。输入与结果不上传、不写入浏览器存储，也不进入网址（界面仅在本机记住明暗主题偏好）；复制操作需要手动点击。分享工具链接不会分享输入内容。条码工具仅在用户点击时申请摄像头权限，识别成功、停止或离开页面时释放视频流。有两个例外：OpenAI 接口测试页仅在手动发送时直连所填的 API 服务；公网 IP 查询仅在点击查询时同时向 ipify、ip.sb、ipwho.is 和 api.ipapi.is 发送请求。
 
 ## 启动与测试
 
@@ -13,7 +13,7 @@ pnpm dev
 
 打开终端打印的本地地址。运行转换逻辑测试：`pnpm test`。
 
-## 二十四个工具
+## 二十五个工具
 
 | 入口 | 行为与限制 |
 | --- | --- |
@@ -39,6 +39,7 @@ pnpm dev
 | `#/aes` | 在 HTTPS 或 localhost 上使用 Web Crypto 加解密 UTF-8 文本（最多 1 MiB），采用 AES-256-GCM 和 PBKDF2-SHA-256（600,000 次）。密文为 aesgcm-v1: 加 Base64 的随机盐（16 字节）、随机 IV（12 字节）和认证密文（含 16 字节标签）；只解该工具的格式。不会上传或保存。 |
 | `#/password` | 使用 Web Crypto 生成随机密码，默认 20 位，每次可生成 1–100 条，可选大小写字母、数字和符号，可设置数字及符号的最少个数并排除易混淆字符；仅在本地使用，不自动复制。 |
 | `#/crc` | 文本或文件一次计算 CRC-32/ISO-HDLC、CRC-32C 和 CRC-16/MODBUS，分区显示、复制及比对。文件最大 512 MiB，在本地分块读取。CRC 不用于防篡改。 |
+| `#/barcode` | 在浏览器本地生成二维码、Code 128、EAN-13、EAN-8 或 UPC-A PNG，也可从 PNG、JPEG、WebP、剪贴板截图或摄像头识别；不保存、不自动打开识别出的地址。生成的 UPC-A 图案可能同时识别为对应的 EAN-13（前面补 0）。摄像头仅在点击后申请权限，成功或离开时释放；图片最大 20 MiB、1600 万像素、最长边 8192。 |
 | `#/screen-record` | 在 HTTPS 或 localhost 上使用浏览器原生选择器录制获准画面，可选共享源音频（不使用麦克风）。本地预览与下载，优先 WebM 或使用浏览器支持的格式。最长 5 分钟；超过 128 MiB 停止并丢弃，离开工具结束共享并释放录制。部分移动端不支持。 |
 | `#/openai-api` | 手动发送 GET /models、POST /chat/completions 或 POST /responses，显示目标地址、HTTP 状态和总耗时；生成请求可选流式，首字延迟仅以流式的第一个非空白答案文本为准。成功获取的模型列表可供两种生成请求手动选用，同时保留自定义输入。API Key 不保存，但会随请求发给所填服务；请用可信地址，注意 CORS 和 API 计费。 |
 
@@ -57,7 +58,7 @@ pnpm dev
 
 界面提供两套主题：深色极光（暗色模式）与暖纸晨光（亮色模式，暖白纸感、墨色文字与柿橙强调），共用同一套布局、卡片追光与文字模糊入场。首次打开时跟随系统的 `prefers-color-scheme`，顶栏的太阳/月亮按钮可随时切换；手动选择后仅在本机 `localStorage` 的 `browser-toolbox-theme` 键中保存，并在页面绘制前恢复，同时更新浏览器的 `theme-color`。界面支持键盘操作，并在 `prefers-reduced-motion: reduce` 下关闭装饰性动画与入场效果。
 
-工具卡片的指针追光使用 [Vue Bits](https://github.com/davidhdev/vue-bits) 的 `SpotlightCard` 组件源码，直接内置在 `src/components/SpotlightCard.vue`。许可证为 MIT + Commons Clause：可在网站或产品中作为应用的一部分使用，但不得单独转售或再分发组件本体，完整许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。首页标题的逐字模糊入场与背景极光以纯 CSS 实现（参考 Vue Bits `BlurText` 的视觉效果，未引入其 `motion-v` 依赖或 Tailwind）。应用不加载外部字体，也没有新增运行时依赖。
+工具卡片的指针追光使用 [Vue Bits](https://github.com/davidhdev/vue-bits) 的 `SpotlightCard` 组件源码，直接内置在 `src/components/SpotlightCard.vue`。许可证为 MIT + Commons Clause：可在网站或产品中作为应用的一部分使用，但不得单独转售或再分发组件本体，完整许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。首页标题的逐字模糊入场与背景极光以纯 CSS 实现（参考 Vue Bits `BlurText` 的视觉效果，未引入其 `motion-v` 依赖或 Tailwind）。应用不加载外部字体；条码工具的 ZXing WASM 随静态产物一起分发，不依赖外部 CDN。
 
 ## 静态部署
 

@@ -17,7 +17,8 @@
     "deploy:workers": "pnpm run build:workers && wrangler deploy"
   },
   "dependencies": {
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.0",

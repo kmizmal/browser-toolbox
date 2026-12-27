@@ -21,6 +21,7 @@ import ScreenRecordTools from './components/ScreenRecordTools.vue'
 import OpenAiProbeTools from './components/OpenAiProbeTools.vue'
 import IpLookupTools from './components/IpLookupTools.vue'
 import PasswordTools from './components/PasswordTools.vue'
+import BarcodeTools from './components/BarcodeTools.vue'
 import SpotlightCard from './components/SpotlightCard.vue'
 import { filterTools, findTool, toolCount, toolGroups } from './tool-catalog.mjs'
 import { applyTheme, nextTheme, readStoredTheme, resolveTheme, writeStoredTheme } from './core/theme.mjs'
@@ -46,6 +47,7 @@ const views = {
   '/screen-record': ScreenRecordTools,
   '/openai-api': OpenAiProbeTools,
   '/password': PasswordTools,
+  '/barcode': BarcodeTools,
 }
 const heading = ref(null)
 const search = ref(null)
@@ -59,6 +61,7 @@ const visibleCount = computed(() => groups.value.reduce((sum, group) => sum + gr
 const privacyNote = computed(() => {
   if (path.value === '/openai-api') return '仅在发送时直连接口'
   if (path.value === '/ip') return '仅在查询时连接 IP 服务'
+  if (path.value === '/barcode') return '仅在本机生成与识别，不保存内容'
   return '浏览器内处理，不上传'
 })
 

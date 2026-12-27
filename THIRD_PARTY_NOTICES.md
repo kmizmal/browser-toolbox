@@ -38,4 +38,17 @@ SOFTWARE.
 
 ```
 
-该组件作为浏览器工具箱应用的一部分使用。其许可证允许在网站或产品中使用，但不允许单独转售、再分发组件本体，或作为打包的组件库/模板提供。
+
+## zxing-wasm 3.1.9
+
+- Source: <https://github.com/Sec-ant/zxing-wasm>
+- Local use: `src/core/barcode.mjs`（经 `zxing-wasm` 与 `zxing-wasm/full/zxing_full.wasm` 引入）
+
+该包自述由多个来源组成，各自适用不同许可证（见包内 `README.md` 的 Licenses 一节）：
+
+- zxing-wasm 自身代码：[MIT](https://github.com/Sec-ant/zxing-wasm/blob/main/LICENSE)
+- [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp)：[Apache License 2.0](https://github.com/zxing-cpp/zxing-cpp/blob/master/LICENSE)
+- `src/cpp/ZXingWasm.cpp` 桥接层：[Apache License 2.0](https://github.com/Sec-ant/zxing-wasm/blob/main/src/cpp/LICENSE)
+- [zint](https://sourceforge.net/projects/zint/)：[BSD 3-Clause](https://sourceforge.net/p/zint/code/ci/master/tree/LICENSE)
+
+本项目把该包作为应用依赖使用；随静态产物分发的 WASM 文件来自构建时的依赖安装，不从外部 CDN 加载。

@@ -4,8 +4,9 @@ import { filterTools, findTool, toolCount, toolGroups } from '../src/tool-catalo
 
 const paths = (groups) => groups.flatMap(({ tools }) => tools.map(({ path }) => path))
 
-test('the directory keeps all 24 hash entrances, each in one category', () => {
+test('the directory keeps all 25 hash entrances, each in one category', () => {
   const expected = [
+    '/barcode',
     '/json', '/encoding', '/timestamp', '/text', '/image', '/image-crop', '/image-diff', '/cron', '/regex', '/keyboard', '/russian-keyboard', '/mouse',
     '/uuid', '/totp', '/radix', '/ua', '/ip', '/md5', '/image-base64', '/aes', '/crc', '/screen-record', '/openai-api', '/password',
   ]
@@ -31,7 +32,11 @@ test('directory search combines localized names, aliases and type labels', () =>
 })
 
 test('category and search combine without empty groups; reset returns every tool', () => {
-  assert.deepEqual(paths(filterTools('  ', 'media')), ['/image', '/image-crop', '/image-diff', '/image-base64', '/screen-record'])
+  assert.equal(findTool('/barcode').group.id, 'media')
+  for (const query of ['二维码', '条形码', '扫码', 'QR Code', 'barcode', '摄像头', 'EAN-13']) {
+    assert.deepEqual(paths(filterTools(query, 'media')), ['/barcode'])
+  }
+  assert.deepEqual(paths(filterTools('  ', 'media')), ['/image', '/image-crop', '/image-diff', '/image-base64', '/barcode', '/screen-record'])
   assert.deepEqual(paths(filterTools('', 'device')), ['/ua', '/ip', '/keyboard', '/russian-keyboard', '/mouse'])
   assert.deepEqual(paths(filterTools('base64', 'media')), ['/image-base64'])
   assert.deepEqual(filterTools('json', 'media'), [])

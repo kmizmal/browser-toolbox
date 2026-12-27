@@ -28,6 +28,7 @@ export const toolGroups = [
       { path: '/image-crop', name: '图片在线裁剪', badge: 'CROP', description: '拖动或输入像素坐标裁剪图片，导出 PNG。', keywords: 'crop 剪切 截图' },
       { path: '/image-diff', name: '图片找不同', badge: 'DIFF', description: '上传两张同尺寸图片或一张正中等分的切分图，自动标出全部差异，可切换横版或竖版查看。', keywords: '找不同 差异 对比 diff compare spot difference 切分图 单张切分图 左右切分 上下切分' },
       { path: '/image-base64', name: '图片与 Base64 转换', badge: 'IMG64', description: '在图片、Base64 与 Data URL 之间转换，保留原始文件。' },
+      { path: '/barcode', name: '二维码与条形码', badge: 'CODE', description: '生成二维码、Code 128 和商品条码，也可从图片或摄像头本地识别。', keywords: 'QR Code 二维码 barcode 条形码 扫码 摄像头 EAN-13 EAN-8 UPC-A Code128 图片' },
       { path: '/screen-record', name: '网页录屏', badge: 'REC', description: '录制获准共享的屏幕、窗口或标签页。', keywords: '屏幕录制 视频 screen recorder' },
     ],
   },
