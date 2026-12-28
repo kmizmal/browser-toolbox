@@ -30,12 +30,14 @@ export function createBarcodeController({
     state.cameraBusy = false
   }
 
-  async function generate(format, text) {
+  async function generate(format, text, options) {
     const token = generation.next()
     revokeResult()
     state.error = ''
     try {
-      const blob = await createImage(format, text)
+      const blob = await (format === 'QRCode' && options !== undefined
+        ? createImage(format, text, { ...options })
+        : createImage(format, text))
       if (!generation.isCurrent(token)) return
       state.result = { url: createUrl(blob), blob, filename: `barcode-${format.toLowerCase()}.png` }
     } catch (error) {

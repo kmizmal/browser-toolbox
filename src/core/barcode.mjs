@@ -1,4 +1,5 @@
 import { prepareZXingModule, readBarcodes, writeBarcode } from 'zxing-wasm'
+import { normalizeQrOptions } from './qrOptions.mjs'
 
 const zxingReady = typeof window === 'undefined'
   ? Promise.resolve()
@@ -41,10 +42,38 @@ export function normalizeCode(format, text) {
   return body + digit
 }
 
-export async function generateCode(format, text) {
+function renderQr({ width, data }, { size, margin, foreground, background }) {
+  const scale = Math.floor(size / (width + 2 * margin))
+  if (scale < 1) throw new Error('二维码尺寸过小，请增大尺寸或缩短内容。')
+  const offset = Math.floor((size - width * scale) / 2)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('浏览器无法绘制二维码。')
+  context.fillStyle = background
+  context.fillRect(0, 0, size, size)
+  context.fillStyle = foreground
+  // ZXing 的 symbol 不含静区，每个模块占一个字节，0 表示前景。
+  for (let y = 0; y < width; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[y * width + x] === 0) context.fillRect(offset + x * scale, offset + y * scale, scale, scale)
+    }
+  }
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('二维码 PNG 导出失败。')), 'image/png')
+  })
+}
+
+export async function generateCode(format, text, options) {
+  const qr = format === 'QRCode'
+  const settings = qr && options !== undefined ? normalizeQrOptions(options) : null
   await zxingReady
   const content = normalizeCode(format, text)
-  const qr = format === 'QRCode'
+  if (settings) {
+    const { symbol, error } = await writeBarcode(content, { format, options: `ecLevel=${settings.ecLevel}` })
+    if (error || !symbol) throw new Error('无法生成二维码，请缩短内容或降低纠错等级。')
+    return renderQr(symbol, settings)
+  }
   const result = await writeBarcode(content, { format, scale: qr ? 10 : 3, addHRT: !qr, addQuietZones: true })
   if (result.error || !result.image) throw new Error('无法生成，请缩短内容或检查所选码制。')
   return result.image

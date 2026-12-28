@@ -31,6 +31,57 @@ function setup(overrides = {}) {
   return { state, controller, urls, revoked }
 }
 
+test('generation snapshots QR settings without passing any options to linear barcodes', async () => {
+  const requests = []
+  const { controller } = setup({
+    createImage: async (...args) => {
+      await Promise.resolve()
+      requests.push(args)
+      return new Blob(['image'])
+    },
+  })
+  const options = { size: 257, ecLevel: 'Q' }
+  const pending = controller.generate('QRCode', 'first', options)
+  options.size = 128
+  await pending
+  await controller.generate('Code128', 'BOX-42', options)
+  await controller.generate('QRCode', 'legacy')
+  assert.deepEqual(requests, [
+    ['QRCode', 'first', { size: 257, ecLevel: 'Q' }],
+    ['Code128', 'BOX-42'],
+    ['QRCode', 'legacy'],
+  ])
+})
+
+test('invalidating a configured QR suppresses late success and failure without cancelling a scan', async () => {
+  const scanGate = Promise.withResolvers()
+  let imageGate
+  const { state, controller, urls, revoked } = setup({
+    createImage: () => imageGate ? imageGate.promise : new Blob(['ready']),
+    scanFile: () => scanGate.promise,
+  })
+  const scan = controller.scanImage(image)
+  await controller.generate('QRCode', 'ready', { size: 512 })
+  controller.invalidateGeneration()
+  assert.deepEqual(revoked, ['blob:test-1'])
+  for (const outcome of ['resolve', 'reject']) {
+    imageGate = Promise.withResolvers()
+    const task = controller.generate('QRCode', 'old', { size: 257 })
+    controller.invalidateGeneration()
+    if (outcome === 'resolve') imageGate.resolve(new Blob(['late']))
+    else imageGate.reject(new Error('late failure'))
+    await task
+    assert.equal(state.error, '')
+    assert.equal(state.result, null)
+    assert.deepEqual(urls, ['blob:test-1'])
+    assert.equal(state.scanBusy, true)
+  }
+  scanGate.resolve(codes)
+  await scan
+  assert.deepEqual(state.results, codes)
+  assert.equal(state.scanBusy, false)
+})
+
 test('editing revokes an existing PNG and a pending generation cannot install it', async () => {
   const gate = Promise.withResolvers()
   let created = 0
